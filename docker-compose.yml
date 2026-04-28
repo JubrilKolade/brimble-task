@@ -35,6 +35,7 @@ services:
       DB_PATH: /data/deployments.db
       WORK_DIR: /workspace
       UPLOAD_DIR: /uploads
+      CACHE_DIR: /cache
       CADDY_ADMIN_URL: http://caddy:2019
     volumes:
       # Mount Docker socket so the backend can run containers on the host
@@ -45,6 +46,8 @@ services:
       - workspace:/workspace
       # Upload staging area
       - uploads:/uploads
+      # Build cache (reused across deploys of the same source)
+      - cache:/cache
     networks:
       - brimble
     extra_hosts:
@@ -57,6 +60,7 @@ volumes:
   backend_data:
   workspace:
   uploads:
+  cache:
 
 networks:
   brimble:

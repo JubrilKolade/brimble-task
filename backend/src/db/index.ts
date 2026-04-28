@@ -24,8 +24,17 @@ db.exec(`
     port        INTEGER,
     container_id TEXT,
     url         TEXT,
+    cache_key   TEXT,                 -- stable key for build cache reuse
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Tracks every image ever successfully built, enabling rollback
+  CREATE TABLE IF NOT EXISTS image_history (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    source        TEXT NOT NULL,      -- git URL / upload identifier
+    image_tag     TEXT NOT NULL,      -- full tag e.g. brimble-abc12345:latest
+    built_at      TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
   CREATE TABLE IF NOT EXISTS logs (
@@ -38,6 +47,10 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_logs_deployment_id ON logs(deployment_id);
+  CREATE INDEX IF NOT EXISTS idx_image_history_source ON image_history(source);
+  
+  -- Add cache_key column to existing deployments table
+  ALTER TABLE deployments ADD COLUMN cache_key TEXT;
 `);
 
 export type DeploymentStatus =
@@ -58,8 +71,16 @@ export interface Deployment {
   port: number | null;
   container_id: string | null;
   url: string | null;
+  cache_key: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ImageHistory {
+  id: number;
+  source: string;
+  image_tag: string;
+  built_at: string;
 }
 
 export interface LogEntry {
@@ -93,11 +114,11 @@ export const queries = {
   ),
 
   updateDeploymentFull: db.prepare<
-    [string, string | null, number | null, string | null, string | null, string],
+    [string, string | null, number | null, string | null, string | null, string | null, string],
     void
   >(
     `UPDATE deployments
-     SET status = ?, image_tag = ?, port = ?, container_id = ?, url = ?, updated_at = datetime('now')
+     SET status = ?, image_tag = ?, port = ?, container_id = ?, url = ?, cache_key = ?, updated_at = datetime('now')
      WHERE id = ?`
   ),
 
@@ -107,5 +128,18 @@ export const queries = {
 
   getLogsByDeploymentId: db.prepare<[string], LogEntry>(
     `SELECT * FROM logs WHERE deployment_id = ? ORDER BY id ASC`
+  ),
+
+  // Image history — for rollback
+  insertImageHistory: db.prepare<[string, string], void>(
+    `INSERT INTO image_history (source, image_tag) VALUES (?, ?)`
+  ),
+
+  getImageHistoryBySource: db.prepare<[string], ImageHistory>(
+    `SELECT * FROM image_history WHERE source = ? ORDER BY built_at DESC`
+  ),
+
+  getImageHistoryByTag: db.prepare<[string], ImageHistory>(
+    `SELECT * FROM image_history WHERE image_tag = ? LIMIT 1`
   ),
 };

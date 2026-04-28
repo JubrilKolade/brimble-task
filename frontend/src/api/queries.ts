@@ -56,3 +56,19 @@ export function useRedeployDeployment() {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.deployments }),
   });
 }
+
+export function useRollbackDeployment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, imageTag }: { id: string; imageTag: string }) =>
+      api.rollbackDeployment(id, imageTag),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.deployments }),
+  });
+}
+
+export function useImageHistory(id: string) {
+  return useQuery({
+    queryKey: ["history", id],
+    queryFn: () => api.getImageHistory(id),
+  });
+}

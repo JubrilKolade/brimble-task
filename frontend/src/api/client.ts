@@ -66,6 +66,18 @@ export const api = {
   redeployDeployment: (id: string) =>
     request<Deployment>(`/deployments/${id}/redeploy`, { method: "POST" }),
 
+  getImageHistory: (id: string) =>
+    request<{ id: number; source: string; image_tag: string; built_at: string }[]>(
+      `/deployments/${id}/history`
+    ),
+
+  rollbackDeployment: (id: string, imageTag: string) =>
+    request<Deployment>(`/deployments/${id}/rollback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageTag }),
+    }),
+
   getLogs: (id: string) => request<LogEntry[]>(`/deployments/${id}/logs`),
 
   /** Returns an EventSource connected to the SSE log stream */

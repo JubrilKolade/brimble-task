@@ -5,6 +5,7 @@ import { DetailDrawer } from "./DetailDrawer";
 import { ConfirmModal } from "./ConfirmModal";
 import { EmptyState } from "./EmptyState";
 import { toast } from "./Toast";
+import { RollbackModal } from "./RollbackModal";
 import type { Deployment, DeploymentStatus } from "../api/client";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -48,6 +49,7 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
   const [expanded, setExpanded] = useState(false);
   const [showDrawer, setShowDrawer] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
+  const [showRollback, setShowRollback] = useState(false);
 
   const deleteMutation = useDeleteDeployment();
   const redeployMutation = useRedeployDeployment();
@@ -113,6 +115,16 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
               </button>
             )}
 
+            {deployment.image_tag && (
+              <button
+                className="btn-rollback"
+                onClick={() => setShowRollback(true)}
+                title="Rollback to previous version"
+              >
+                ⏮ Rollback
+              </button>
+            )}
+
             {deployment.status !== "stopped" && (
               <button
                 className="btn-delete"
@@ -146,6 +158,13 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
           message={`Stop "${deployment.name}"? The container will be removed.`}
           onConfirm={handleStop}
           onCancel={() => setConfirmStop(false)}
+        />
+      )}
+
+      {showRollback && (
+        <RollbackModal
+          deployment={deployment}
+          onClose={() => setShowRollback(false)}
         />
       )}
     </>
