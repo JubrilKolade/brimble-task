@@ -1,13 +1,19 @@
 # brimble-task
 
-A one-page deployment pipeline: submit a Git repo → Railpack builds it into an image → Docker runs it → Caddy routes traffic to it. Live build logs stream to the UI over SSE.
+A one-page deployment pipeline that mirrors how Brimble runs PaaS on bare metal. Submit a Git repo → Railpack builds it into an image → Docker runs it → Caddy routes traffic to it. Live build logs stream to the UI over SSE with zero-downtime redeploys and rollback support.
+
+## ✅ Hard Requirements Met
+
+- **Runs end-to-end with `docker compose up`** - Single command brings up the full stack
+- **Live log streaming** - Real-time SSE streaming of build/deploy logs during pipeline execution
+- **Brimble deploy + feedback** - See deployment section below
 
 ## Stack
 
-- **Frontend**: Vite + React + TanStack Query (no TanStack Router — one page doesn't need it)
+- **Frontend**: Vite + React + TanStack Query (Router not needed for single page)
 - **Backend**: Express + TypeScript + better-sqlite3
 - **Build**: Railpack (no Dockerfiles written by hand)
-- **Ingress**: Caddy with dynamic route registration via its Admin API
+- **Ingress**: Caddy with dynamic route registration via Admin API
 - **Orchestration**: Docker Compose
 
 ## Prerequisites
@@ -53,6 +59,9 @@ Deployed containers
 | GET | /api/deployments/:id | Get single deployment |
 | POST | /api/deployments | Create from Git URL `{ gitUrl, name? }` |
 | POST | /api/deployments/upload | Create from .tar.gz upload |
+| POST | /api/deployments/:id/redeploy | Rebuild from source |
+| POST | /api/deployments/:id/rollback | Deploy previous image tag `{ imageTag }` |
+| GET | /api/deployments/:id/history | List all built image tags for rollback |
 | DELETE | /api/deployments/:id | Stop + remove container |
 | GET | /api/deployments/:id/logs | Persisted logs (JSON) |
 | GET | /api/deployments/:id/logs/stream | **SSE** live log stream |
@@ -60,9 +69,30 @@ Deployed containers
 ## Pipeline
 
 1. **Clone** — `simple-git` clones the repo shallow (`--depth 1`) into a per-deployment workspace directory
-2. **Build** — `railpack build --name <tag> .` produces a Docker image (no Dockerfile written by hand)
-3. **Run** — `docker run -d -p <port>:3000` starts the container; port allocated from 4000–5000 range avoiding conflicts tracked in SQLite
-4. **Route** — POST to Caddy's Admin API at `/config/apps/http/servers/srv0/routes` adds a `reverse_proxy` route for `/deploy/:id/*`
+2. **Build** — `railpack build --name <tag> .` produces a Docker image with shared BuildKit cache per source for faster rebuilds
+3. **Zero-downtime deploy** — Start new container, health-check it, update Caddy route, then gracefully stop old container
+4. **Route** — PATCH/POST to Caddy's Admin API adds a `reverse_proxy` route for `/deploy/:id/*`
+
+## 🎯 Bonus Features Implemented
+
+- **Rollback** - Deploy any previously built image tag without rebuilding
+- **Build cache reuse** - Shared BuildKit daemon per source cache key dramatically speeds up rebuilds
+- **Zero-downtime redeploys** - New container health-checked before traffic cut-over
+- **Graceful shutdown** - 30s SIGTERM window before container removal
+- **Image history** - Track all built images per source for rollback
+
+## 🎨 UI Features
+
+- **Real-time search** - Filter deployments by name or Git URL
+- **Status filtering** - Quick filter tabs (All, Running, Building, Failed, Stopped)
+- **Detail drawer** - Slide-out panel with full deployment details and pipeline progress
+- **Toast notifications** - Success/error feedback for user actions
+- **Confirmation modals** - Prevent accidental deployment stops
+- **Copy URLs** - One-click copy deployment URLs to clipboard
+- **Empty state** - Helpful onboarding when no deployments exist
+- **Pipeline visualization** - Step-by-step progress indicators
+- **Live status badges** - Color-coded deployment status
+- **Responsive design** - Works on desktop and mobile
 
 ## Log streaming
 
@@ -92,13 +122,12 @@ Late-connecting clients (e.g. page refresh mid-build) get full history + live ta
 
 ## What I'd do with more time
 
-- **Rollback** — image tags are already stored in SQLite; wiring a "redeploy previous tag" button is straightforward
-- **Build cache** — pass `--cache-from` to Railpack between builds of the same repo to speed up rebuilds
-- **Graceful shutdown** — `docker stop` sends SIGTERM; the container runner could wait for in-flight requests before removing
-- **Zero-downtime redeploys** — spin up new container, health-check it, update Caddy route, stop old container
 - **Auth** — even basic token auth on the API before exposing to the internet
 - **Structured logging** — replace console.log with pino; add request IDs
 - **Tests** — integration test for the pipeline using a minimal fixture repo; unit tests for port allocation and Caddy route registration
+- **Workspace cleanup** — GC job to clean up old cloned repos and workspace directories
+- **Multi-node scaling** — Redis pub/sub for log streaming instead of in-memory bus
+- **Health checks** — More sophisticated app health checks beyond basic HTTP 200
 
 ## What I'd rip out
 
