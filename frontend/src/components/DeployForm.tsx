@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { useCreateDeployment, useUploadDeployment } from "../api/queries.js";
+import { useCreateDeployment, useUploadDeployment } from "../api/queries.ts";
 
 export function DeployForm() {
   const [tab, setTab] = useState<"git" | "upload">("git");

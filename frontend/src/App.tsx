@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DeployForm } from "./components/DeployForm.js";
-import { DeploymentList } from "./components/DeploymentList.js";
+import { DeployForm } from "./components/DeployForm.tsx";
+import { DeploymentList } from "./components/DeploymentList.tsx";
+import { StatsBar } from "./components/StatsBar.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,7 @@ function App() {
         </header>
 
         <main className="main">
+          <StatsBar />
           <DeployForm />
           <section className="deployments-section">
             <h2>Deployments</h2>

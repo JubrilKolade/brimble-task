@@ -68,6 +68,37 @@ html, body, #root { height: 100%; background: var(--bg); color: var(--text); fon
   gap: 40px;
 }
 
+/* ── Stats Bar ───────────────────────────────────────────────────────────── */
+
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stat-label {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* ── Deploy Form ─────────────────────────────────────────────────────────── */
 
 .deploy-form {
@@ -368,3 +399,5 @@ input::placeholder { color: var(--text-dim); }
   color: var(--text-muted);
   padding: 24px 0;
 }
+
+

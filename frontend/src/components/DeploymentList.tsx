@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useDeployments, useDeleteDeployment } from "../api/queries.js";
-import { LogStream } from "./LogStream.js";
-import type { Deployment } from "../api/client.js";
+import { useDeployments, useDeleteDeployment } from "../api/queries.ts";
+import { LogStream } from "./LogStream.tsx";
+import type { Deployment } from "../api/client.ts";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#6b7280",

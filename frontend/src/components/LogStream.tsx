@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api/client.js";
-import type { DeploymentStatus } from "../api/client.js";
+import { api } from "../api/client.ts";
+import type { DeploymentStatus } from "../api/client.ts";
 
 interface Props {
   deploymentId: string;

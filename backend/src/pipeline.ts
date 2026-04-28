@@ -3,8 +3,8 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import simpleGit from "simple-git";
-import { db, queries } from "./db/index.js";
-import { logBus, type LogLine } from "./logBus.js";
+import { db, queries } from "./db/index";
+import { logBus, type LogLine } from "./logBus";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORK_DIR = process.env.WORK_DIR || path.join(__dirname, "../../workspace");
