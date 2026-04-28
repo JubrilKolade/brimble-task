@@ -1,10 +1,10 @@
 import { Router, Request, Response } from "express";
 import multer from "multer";
-// import path from "path";
+import path from "path";
 import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
-import { queries } from "../db/index";
-import { runPipeline } from "../pipeline";
+import { queries } from "../db/index.js";
+import { runPipeline } from "../pipeline.js";
 
 const router = Router();
 
@@ -85,6 +85,30 @@ router.post(
     res.status(201).json(deployment);
   }
 );
+
+// POST /deployments/:id/redeploy
+router.post("/:id/redeploy", (req: Request, res: Response) => {
+  const deployment = queries.getDeploymentById.get(req.params.id);
+  if (!deployment) {
+    res.status(404).json({ error: "Deployment not found" });
+    return;
+  }
+
+  const id = uuidv4();
+  const [newDeployment] = queries.insertDeployment.all(
+    id,
+    `${deployment.name}-redeploy`,
+    deployment.source
+  );
+
+  if (!newDeployment) {
+    res.status(500).json({ error: "Failed to create redeployment" });
+    return;
+  }
+
+  runPipeline(id, deployment.source).catch(console.error);
+  res.status(201).json(newDeployment);
+});
 
 // DELETE /deployments/:id  — stop container + mark stopped
 router.delete("/:id", async (req: Request, res: Response) => {

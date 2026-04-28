@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client.ts";
+import { api } from "./client";
 
 export const keys = {
   deployments: ["deployments"] as const,
@@ -45,6 +45,14 @@ export function useDeleteDeployment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteDeployment(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.deployments }),
+  });
+}
+
+export function useRedeployDeployment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.redeployDeployment(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.deployments }),
   });
 }

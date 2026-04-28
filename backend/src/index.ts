@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
-import deploymentsRouter from "./routes/deployments";
-import logsRouter from "./routes/logs";
+import deploymentsRouter from "./routes/deployments.js";
+import logsRouter from "./routes/logs.js";
 
 const app = express();
 const PORT = parseInt(process.env.PORT || "3000", 10);

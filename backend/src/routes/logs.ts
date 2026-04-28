@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
-import { queries } from "../db/index";
-import { logBus } from "../logBus";
+import { queries } from "../db/index.js";
+import { logBus } from "../logBus.js";
 
 const router = Router();
 

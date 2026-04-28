@@ -63,6 +63,9 @@ export const api = {
   deleteDeployment: (id: string) =>
     request<{ success: boolean }>(`/deployments/${id}`, { method: "DELETE" }),
 
+  redeployDeployment: (id: string) =>
+    request<Deployment>(`/deployments/${id}/redeploy`, { method: "POST" }),
+
   getLogs: (id: string) => request<LogEntry[]>(`/deployments/${id}/logs`),
 
   /** Returns an EventSource connected to the SSE log stream */
