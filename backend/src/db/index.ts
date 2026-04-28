@@ -49,9 +49,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_logs_deployment_id ON logs(deployment_id);
   CREATE INDEX IF NOT EXISTS idx_image_history_source ON image_history(source);
   
-  -- Add cache_key column to existing deployments table
-  ALTER TABLE deployments ADD COLUMN cache_key TEXT;
+  -- Add cache_key column to existing deployments table if it doesn't exist
+  -- SQLite doesn't support IF NOT EXISTS for columns, so we check first
 `);
+
+// Check if cache_key column exists and add it if missing
+const tableInfo = db.prepare("PRAGMA table_info(deployments)").all() as Array<{cid: number, name: string, type: string, notnull: number, dflt_value: any, pk: number}>;
+const hasCacheKey = tableInfo.some(col => col.name === 'cache_key');
+if (!hasCacheKey) {
+  db.exec("ALTER TABLE deployments ADD COLUMN cache_key TEXT");
+}
 
 export type DeploymentStatus =
   | "pending"
