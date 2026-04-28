@@ -1,0 +1,22 @@
+{
+  # Enable admin API so we can add routes dynamically
+  admin 0.0.0.0:2019
+
+  # Disable HTTPS for local dev (no TLS certs needed)
+  auto_https off
+}
+
+:80 {
+  # Forward /api/* to backend
+  handle /api/* {
+    reverse_proxy backend:3000 {
+      # SSE: disable buffering
+      flush_interval -1
+    }
+  }
+
+  # Forward everything else to frontend
+  handle {
+    reverse_proxy frontend:80
+  }
+}

@@ -1,0 +1,63 @@
+services:
+  # ── Caddy: single point of ingress ──────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "2019:2019"   # Caddy admin API (for dynamic route registration)
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - brimble
+    depends_on:
+      - frontend
+      - backend
+
+  # ── Frontend: Vite + React (served via nginx) ───────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    networks:
+      - brimble
+    depends_on:
+      - backend
+
+  # ── Backend: Express API + pipeline runner ──────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      PORT: "3000"
+      DB_PATH: /data/deployments.db
+      WORK_DIR: /workspace
+      UPLOAD_DIR: /uploads
+      CADDY_ADMIN_URL: http://caddy:2019
+    volumes:
+      # Mount Docker socket so the backend can run containers on the host
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Persistent SQLite DB
+      - backend_data:/data
+      # Build workspace (cloned repos)
+      - workspace:/workspace
+      # Upload staging area
+      - uploads:/uploads
+    networks:
+      - brimble
+    extra_hosts:
+      # Allows containers started by the backend to be reached as host.docker.internal
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  backend_data:
+  workspace:
+  uploads:
+
+networks:
+  brimble:
+    driver: bridge
